@@ -4,11 +4,11 @@
   "githubOwner": "PKATUSY",
   "githubRepo": "Hajribool",
   "language": "kotlin",
-  "lastApkPath": "",
-  "lastWorkflowRunId": 0,
+  "lastApkPath": "/data/user/0/com.pkstudy.psandrostudio/files/apks/Hajribool/app-debug.apk",
+  "lastWorkflowRunId": 47122346747,
   "minSdk": 24,
   "packageName": "com.pkstudy.myandroidappa",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796306587079
+  "updatedAt": 1796306747671
 }
