@@ -1,14 +1,14 @@
 {
-  "appName": "PK Study App",
+  "appName": "My Android App",
   "githubBranch": "main",
   "githubOwner": "PKATUSY",
   "githubRepo": "Hajribool",
-  "language": "java",
+  "language": "kotlin",
   "lastApkPath": "",
   "lastWorkflowRunId": 0,
   "minSdk": 24,
-  "packageName": "com.pkstudy.firstapp",
+  "packageName": "com.pkstudy.myandroidappa",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796304985010
+  "updatedAt": 1796306587079
 }
