@@ -1,6 +1,0 @@
-<resources>
-    <style name="Theme.HajiriBook" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#082B63</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-</resources>
