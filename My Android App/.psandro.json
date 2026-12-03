@@ -1,0 +1,15 @@
+{
+  "appName": "My Android App",
+  "githubBranch": "main",
+  "githubOwner": "PKATUSY",
+  "githubRepo": "Hajribool",
+  "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+  "language": "kotlin",
+  "lastApkPath": "/data/user/0/com.pkstudy.psandrostudio/files/apks/Hajribool/app-debug.apk",
+  "lastWorkflowRunId": 47130073418,
+  "minSdk": 24,
+  "packageName": "com.pkstudy.myandroidappa",
+  "targetSdk": 34,
+  "template": "empty_views",
+  "updatedAt": 1796309276976
+}
