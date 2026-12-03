@@ -1,15 +1,15 @@
 {
-  "appName": "andro",
+  "appName": "Bike race",
   "githubBranch": "main",
   "githubOwner": "PKATUSY",
   "githubRepo": "Hajribool",
   "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
-  "language": "java",
+  "language": "kotlin",
   "lastApkPath": "",
   "lastWorkflowRunId": 0,
   "minSdk": 24,
-  "packageName": "com.pkstudy.myapp",
+  "packageName": "com.pkstudy.bikerace",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796309276977
+  "updatedAt": 1796311372432
 }

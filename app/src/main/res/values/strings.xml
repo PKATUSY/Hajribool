@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">My Android App</string>
-    <string name="welcome_title">Welcome to My Android App</string>
+    <string name="app_name">Bike race</string>
+    <string name="welcome_title">Welcome to Bike race</string>
     <string name="welcome_subtitle">Built inside PS ANDRO STUDIO &amp; compiled on GitHub</string>
     <string name="btn_action">Get Started</string>
 </resources>

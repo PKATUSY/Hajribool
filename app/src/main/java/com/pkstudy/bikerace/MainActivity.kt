@@ -1,4 +1,4 @@
-package com.pkstudy.myandroidappa
+package com.pkstudy.bikerace
 
 import android.os.Bundle
 import android.widget.Button

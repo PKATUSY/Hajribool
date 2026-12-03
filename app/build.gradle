@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.pkstudy.myandroidappa'
+    namespace 'com.pkstudy.bikerace'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.pkstudy.myandroidappa"
+        applicationId "com.pkstudy.bikerace"
         minSdk 24
         targetSdk 34
         versionCode 1
