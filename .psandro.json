@@ -3,12 +3,13 @@
   "githubBranch": "main",
   "githubOwner": "PKATUSY",
   "githubRepo": "Hajribool",
+  "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
   "language": "kotlin",
   "lastApkPath": "/data/user/0/com.pkstudy.psandrostudio/files/apks/Hajribool/app-debug.apk",
-  "lastWorkflowRunId": 47122346747,
+  "lastWorkflowRunId": 47123246193,
   "minSdk": 24,
   "packageName": "com.pkstudy.myandroidappa",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796306747671
+  "updatedAt": 1796309020474
 }
