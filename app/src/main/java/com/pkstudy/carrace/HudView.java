@@ -527,12 +527,23 @@ final class HudView extends View {
         canvas.drawCircle(cx, cy + ui.dp(6f), ui.dp(0.9f), ui.paint);
         canvas.restore();
 
-        if (tiltOn) {
-            ui.paint.setStyle(Paint.Style.FILL);
-            ui.paint.setColor(0xFFFFC107);
-            canvas.drawCircle(tiltRect.right - ui.dp(7f), tiltRect.top + ui.dp(7f),
-                    ui.dp(2.2f), ui.paint);
-        }
+        // Live tilt meter: the dot moves as the phone tilts, so the player can
+        // see that motion steering is actually receiving sensor data.
+        float trackY = tiltRect.top + ui.dp(5f);
+        float trackLeft = tiltRect.left + ui.dp(7f);
+        float trackRight = tiltRect.right - ui.dp(7f);
+        ui.paint.setStyle(Paint.Style.STROKE);
+        ui.paint.setStrokeWidth(ui.dp(1f));
+        ui.paint.setColor(0x33FFFFFF);
+        canvas.drawLine(trackLeft, trackY, trackRight, trackY, ui.paint);
+        float tilt = tiltOn && session != null
+                ? Math.max(-1f, Math.min(1f, session.input.tilt)) : 0f;
+        float dotX = (trackLeft + trackRight) / 2f
+                + tilt * (trackRight - trackLeft) / 2f;
+        ui.paint.setStyle(Paint.Style.FILL);
+        ui.paint.setColor(tiltOn ? 0xFFFFC107 : 0x66FFFFFF);
+        canvas.drawCircle(dotX, trackY, ui.dp(1.8f), ui.paint);
+
         ui.text(canvas, tiltOn ? "TILT ON" : "TILT OFF", tiltRect.centerX(),
                 tiltRect.bottom + ui.dp(9f), 6.4f,
                 tiltOn ? 0xFFFFD54F : 0x99E8EEF6, ui.medium, Paint.Align.CENTER);
@@ -584,7 +595,8 @@ final class HudView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0x99FFC107);
         canvas.drawCircle(cx, cy - r * 0.98f, ui.dp(2.4f), paint);
-        ui.spaced(canvas, "DRAG TO STEER", cx, cy + r * 0.55f, 6.6f, 0.12f,
+        ui.spaced(canvas, tiltOn ? "TILT ACTIVE" : "DRAG TO STEER",
+                cx, cy + r * 0.55f, 6.6f, 0.12f,
                 0x99E8EEF6, ui.medium, Paint.Align.CENTER);
     }
 
@@ -777,7 +789,7 @@ final class HudView extends View {
             ui.spaced(canvas, "GET READY", getWidth() / 2f,
                     getHeight() * 0.47f + ui.dp(34f), 9f, 0.28f,
                     0xB3E8EEF6, ui.medium, Paint.Align.CENTER);
-            ui.spaced(canvas, tiltOn ? "TILT PHONE LEFT / RIGHT TO STEER"
+            ui.spaced(canvas, tiltOn ? "HOLD STILL - TILT TO STEER"
                             : "DRAG THE WHEEL TO STEER",
                     getWidth() / 2f, getHeight() * 0.47f + ui.dp(52f),
                     7.2f, 0.18f, tiltOn ? 0xCCFFD54F : 0x99E8EEF6,

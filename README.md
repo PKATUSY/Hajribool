@@ -30,8 +30,9 @@ No ads, no analytics and no internet permission: everything runs offline.
   HUD or Settings and remembered between sessions.
 - **Touch controls** — a draggable steering wheel plus gas, brake, nitro and
   horn buttons; multi-touch works, so you can steer and accelerate together.
-- **Tilt steering** — ON by default; tilt the phone left/right like a wheel.
-  Toggle it from the HUD or Settings. The neutral angle is calibrated during
+- **Tilt steering** — ON by default; tilt the phone left/right or up/down to
+  steer. Toggle it from the HUD or Settings, and use the FLIP chip if the
+  direction feels inverted. The neutral angle is calibrated at the start of
   the countdown and re-learned after screen rotation.
 - **Race HUD** — speed dial, gear, lap counter, timer, best lap, mini-map,
   live positions, nitro bar, countdown lights, crash feedback and toasts.
@@ -48,8 +49,9 @@ No ads, no analytics and no internet permission: everything runs offline.
 | Control | Action |
 | --- | --- |
 | Steering wheel | Drag left/right around the wheel |
-| Phone tilt | Tilt left/right to steer (ON by default) |
+| Phone tilt | Tilt left/right or up/down to steer (ON by default) |
 | TILT button | Toggle tilt steering during a race |
+| FLIP chip | Invert tilt direction in Settings |
 | GAS / BRAKE | Hold to accelerate / brake or reverse |
 | NITRO | Hold for a speed boost while the nitro bar lasts |
 | HORN | Tap to sound the horn |
@@ -120,7 +122,7 @@ verification. On-device installation and gameplay testing are still pending.
 
 - App name: **Car Race**
 - Package: `com.pkstudy.carrace`
-- Version: 2.2 (versionCode 4)
+- Version: 2.3 (versionCode 5)
 - minSdk 24, targetSdk 34
 - Android landscape, full-screen, OpenGL ES 2.0 required
 - No network, storage or location permissions

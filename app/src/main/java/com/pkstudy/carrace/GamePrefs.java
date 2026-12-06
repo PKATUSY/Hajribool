@@ -55,6 +55,14 @@ final class GamePrefs {
         prefs.edit().putBoolean("tilt", value).apply();
     }
 
+    boolean tiltInvert() {
+        return prefs.getBoolean("tiltInvert", false);
+    }
+
+    void setTiltInvert(boolean value) {
+        prefs.edit().putBoolean("tiltInvert", value).apply();
+    }
+
     float bestLap(int mode) {
         return prefs.getFloat("bestLap" + mode, 0f);
     }

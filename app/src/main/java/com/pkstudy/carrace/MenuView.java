@@ -54,6 +54,7 @@ final class MenuView extends View {
     private final RectF settingsCard = new RectF();
     private final RectF soundRow = new RectF();
     private final RectF tiltRow = new RectF();
+    private final RectF tiltFlipChip = new RectF();
     private final RectF cameraRow = new RectF();
     private final RectF[] cameraChips = {new RectF(), new RectF(), new RectF()};
     private final RectF resetRow = new RectF();
@@ -68,6 +69,7 @@ final class MenuView extends View {
     private int selectedDriver;
     private boolean soundOn;
     private boolean tiltOn;
+    private boolean tiltInvertOn;
     private int cameraMode;
     private float safeBottom;
     private float safeLeft;
@@ -117,6 +119,7 @@ final class MenuView extends View {
         selectedDriver = prefs.driver();
         soundOn = prefs.sound();
         tiltOn = prefs.tilt();
+        tiltInvertOn = prefs.tiltInvert();
         cameraMode = prefs.camera();
         invalidate();
     }
@@ -275,6 +278,8 @@ final class MenuView extends View {
                 settingsLeft + settingsW - inner, settingsTop + ui.dp(96f));
         tiltRow.set(soundRow.left, soundRow.bottom + ui.dp(4f),
                 soundRow.right, soundRow.bottom + ui.dp(40f));
+        tiltFlipChip.set(tiltRow.right - ui.dp(108f), tiltRow.centerY() - ui.dp(11f),
+                tiltRow.right - ui.dp(60f), tiltRow.centerY() + ui.dp(11f));
         cameraRow.set(soundRow.left, tiltRow.bottom + ui.dp(6f),
                 soundRow.right, tiltRow.bottom + ui.dp(44f));
         float chipW = (cameraRow.width() - ui.dp(116f) - ui.dp(12f)) / 3f;
@@ -567,7 +572,8 @@ final class MenuView extends View {
 
         drawSettingRow(canvas, soundRow, "SOUND", "Synthesised engine & effects", soundOn);
         drawSettingRow(canvas, tiltRow, "TILT STEERING",
-                "Tilt phone left / right to steer", tiltOn);
+                "Tilt phone to steer", tiltOn);
+        ui.chip(canvas, tiltFlipChip, "FLIP", tiltInvertOn, UiKit.GOLD);
 
         ui.panel(canvas, cameraRow, 10f, 0x66101822, 0x22FFFFFF, 1f);
         ui.text(canvas, "CAMERA", cameraRow.left + ui.dp(13f),
@@ -585,7 +591,7 @@ final class MenuView extends View {
         RectF clear = clearRecordsButton;
         ui.dangerButton(canvas, clear, "CLEAR");
 
-        ui.text(canvas, "Touch wheel and pedals work on every device.",
+        ui.text(canvas, "CAR RACE v2.3  •  Tilt phone or drag the wheel.",
                 x, resetRow.bottom + ui.dp(22f), 7.2f,
                 0xFF9AA8B8, ui.regular, Paint.Align.LEFT);
         ui.text(canvas, "Records are saved automatically.",
@@ -763,6 +769,13 @@ final class MenuView extends View {
                     listener.onSoundToggled(soundOn);
                 }
                 showToast(soundOn ? "SOUND ON" : "SOUND OFF");
+                invalidate();
+            } else if (tiltFlipChip.contains(x, y)) {
+                tiltInvertOn = !tiltInvertOn;
+                prefs.setTiltInvert(tiltInvertOn);
+                click();
+                showToast(tiltInvertOn ? "TILT DIRECTION FLIPPED"
+                        : "TILT DIRECTION NORMAL");
                 invalidate();
             } else if (tiltRow.contains(x, y)) {
                 tiltOn = !tiltOn;

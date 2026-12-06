@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Surface;
 import android.view.View;
 import android.view.WindowManager;
@@ -40,10 +41,15 @@ public class MainActivity extends Activity
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private boolean sensorRegistered;
-    private float tiltFiltered;
-    private float tiltZero;
+    private float tiltFilteredX;
+    private float tiltFilteredY;
+    private float tiltZeroX;
+    private float tiltZeroY;
     private int tiltCalibrationSamples;
     private int lastDisplayRotation = -1;
+    private boolean tiltInvert;
+    private long lastSensorEventMs;
+    private boolean tiltTimeoutShown;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -178,8 +184,13 @@ public class MainActivity extends Activity
         lastNitro = 0;
         lastCountdown = -1;
         lastState = -1;
-        tiltFiltered = 0f;
-        tiltZero = 0f;
+        tiltFilteredX = 0f;
+        tiltFilteredY = 0f;
+        tiltZeroX = 0f;
+        tiltZeroY = 0f;
+        tiltCalibrationSamples = 30;
+        lastDisplayRotation = -1;
+        tiltInvert = prefs.tiltInvert();
 
         renderer.setSession(game);
         menuView.setVisibility(View.GONE);
@@ -324,8 +335,9 @@ public class MainActivity extends Activity
                     : "TILT STEERING OFF");
         }
         if (enabled) {
-            tiltFiltered = 0f;
-            tiltCalibrationSamples = 24;
+            tiltFilteredX = 0f;
+            tiltFilteredY = 0f;
+            tiltCalibrationSamples = 30;
             lastDisplayRotation = -1;
         }
         updateSensorRegistration();
@@ -344,6 +356,15 @@ public class MainActivity extends Activity
             lastState = -1;
             lastCountdown = -1;
             return;
+        }
+        if (sensorRegistered && prefs.tilt() && !game.isPaused()
+                && game.state != GameSession.STATE_FINISHED
+                && SystemClock.uptimeMillis() - lastSensorEventMs > 2500L
+                && !tiltTimeoutShown) {
+            tiltTimeoutShown = true;
+            if (hudView != null) {
+                hudView.showHint("NO TILT DATA - USE WHEEL");
+            }
         }
         if (game.state == GameSession.STATE_COUNTDOWN && !game.isPaused()) {
             int number = (int) Math.ceil(game.getCountdown());
@@ -394,9 +415,13 @@ public class MainActivity extends Activity
             sensorManager.registerListener(this, accelerometer,
                     SensorManager.SENSOR_DELAY_GAME);
             sensorRegistered = true;
-            tiltFiltered = 0f;
-            tiltCalibrationSamples = 24;
+            tiltFilteredX = 0f;
+            tiltFilteredY = 0f;
+            tiltCalibrationSamples = 30;
             lastDisplayRotation = -1;
+            tiltInvert = prefs.tiltInvert();
+            lastSensorEventMs = SystemClock.uptimeMillis();
+            tiltTimeoutShown = false;
         } else if (!want && sensorRegistered) {
             sensorManager.unregisterListener(this);
             sensorRegistered = false;
@@ -413,6 +438,8 @@ public class MainActivity extends Activity
         if (game == null || event.values.length < 2) {
             return;
         }
+        lastSensorEventMs = SystemClock.uptimeMillis();
+        tiltTimeoutShown = false;
         int rotation = Surface.ROTATION_0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             rotation = getDisplay() != null ? getDisplay().getRotation() : Surface.ROTATION_0;
@@ -422,45 +449,56 @@ public class MainActivity extends Activity
         if (rotation != lastDisplayRotation) {
             lastDisplayRotation = rotation;
             // The screen axes changed (rotation or first event): re-learn neutral.
-            tiltFiltered = 0f;
+            tiltFilteredX = 0f;
+            tiltFilteredY = 0f;
             tiltCalibrationSamples = Math.max(tiltCalibrationSamples, 18);
         }
 
-        // Map the accelerometer to the screen's horizontal axis. In landscape
-        // the sensor Y axis points along the screen, but with the opposite
-        // sign at ROTATION_90; getting this wrong makes steering feel inverted.
-        float axis;
+        // Accelerometer values use the device's natural orientation. Remap them
+        // to screen axes so the game reacts the same way in both landscape
+        // rotations and on natural-landscape tablets.
+        float screenX;
+        float screenY;
         if (rotation == Surface.ROTATION_90) {
-            axis = -event.values[1];
+            screenX = -event.values[1];
+            screenY = event.values[0];
         } else if (rotation == Surface.ROTATION_270) {
-            axis = event.values[1];
+            screenX = event.values[1];
+            screenY = -event.values[0];
         } else if (rotation == Surface.ROTATION_180) {
-            axis = -event.values[0];
+            screenX = -event.values[0];
+            screenY = -event.values[1];
         } else {
-            axis = event.values[0];
+            screenX = event.values[0];
+            screenY = event.values[1];
         }
 
-        tiltFiltered += (axis - tiltFiltered) * 0.34f;
-        if (game.state == GameSession.STATE_COUNTDOWN) {
-            // Calibrate whatever angle the player naturally holds on the grid.
-            tiltZero = tiltFiltered;
-            tiltCalibrationSamples = 0;
-            game.setTilt(0f);
-            return;
-        }
+        tiltFilteredX += (screenX - tiltFilteredX) * 0.34f;
+        tiltFilteredY += (screenY - tiltFilteredY) * 0.34f;
         if (tiltCalibrationSamples > 0) {
             tiltCalibrationSamples--;
-            tiltZero = tiltFiltered;
+            tiltZeroX = tiltFilteredX;
+            tiltZeroY = tiltFilteredY;
             game.setTilt(0f);
             return;
         }
-        float delta = tiltFiltered - tiltZero;
-        float dead = 0.35f;
-        float value = 0f;
-        if (Math.abs(delta) > dead) {
-            value = (delta - Math.signum(delta) * dead) / 4.2f;
+
+        // Both side-to-side roll and up/down pitch steer the car. Separate dead
+        // zones ignore natural hand movement but let deliberate tilts respond.
+        float roll = deadZone(tiltFilteredX - tiltZeroX, 0.35f) / 4.4f;
+        float pitch = deadZone(tiltFilteredY - tiltZeroY, 1.20f) / 4.4f;
+        float value = Math.max(-1f, Math.min(1f, roll + pitch));
+        if (tiltInvert) {
+            value = -value;
         }
-        game.setTilt(Math.max(-1f, Math.min(1f, value)));
+        game.setTilt(value);
+    }
+
+    private static float deadZone(float value, float dead) {
+        if (Math.abs(value) <= dead) {
+            return 0f;
+        }
+        return value - Math.signum(value) * dead;
     }
 
     @Override
