@@ -4,8 +4,8 @@ import android.content.Context;
 import android.opengl.GLSurfaceView;
 
 /**
- * Full screen OpenGL surface. The HUD lives in a normal View above this one so
- * the 3D scene can render uninterrupted while buttons stay crisp.
+ * Full screen OpenGL surface. The menu and HUD live in normal Views above this
+ * one, so the 3D scene renders continuously while buttons stay crisp.
  */
 public class GameSurfaceView extends GLSurfaceView {
 
@@ -31,7 +31,6 @@ public class GameSurfaceView extends GLSurfaceView {
     }
 
     public void onPauseGame() {
-        renderer.getWorld().setPaused(true);
         onPause();
     }
 }

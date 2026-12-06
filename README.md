@@ -1,58 +1,123 @@
 # Car Race 3D — PK STUDY
 
-Phase 1: the 3D foundation of the game. The app opens straight into a
-full-screen landscape race scene rendered with real OpenGL ES 2.0.
+A complete Android arcade racing game built in Java with a real OpenGL ES 2.0
+renderer. Landscape, full-screen and designed for phones and tablets, with a
+3D showroom menu, a coastal island circuit, three race modes, a garage,
+touch and tilt steering, three cameras, live race HUD and synthesized audio.
 
-## What is in Phase 1
+No ads, no analytics and no internet permission: everything runs offline.
 
-- Real 3D scene (GLSurfaceView + custom GLES 2.0 renderer, no 2D illusion):
-  sky and distance fog, grass, asphalt road, painted lane markings,
-  guardrails, roadside trees, mountains and a primitive-built red sports car
-  with wheels, glass, spoiler, lights and racing stripes.
-- Third-person chase camera with subtle speed sway and engine-bob.
-- Auto-drive demo: the car accelerates to a 150 km/h cruising speed; the road
-  markings, guardrail posts and trees scroll past according to the actual
-  distance travelled.
-- Live HUD: speed gauge, race timer, distance, AUTO DRIVE status.
-- Working pause flow: HUD pause button or the Back key pauses; the pause
-  overlay's RESUME, RESTART and EXIT buttons all work.
-- Full-screen immersive landscape activity, screen kept awake, cutout-safe
-  HUD margins.
-- Package `com.pkstudy.carrace`, minSdk 24, targetSdk 34, Java only.
+## Game features
 
-Not included yet (future phases): steering, accelerator, brake, driving
-physics, vehicle selection, camera modes, minimap, race modes, audio.
+- **Coastal island circuit** — a smooth 992 m closed loop generated from a
+  polar spline, with asphalt, lane markings, kerbs, guardrails, trees,
+  mountains, a beach and ocean, baked into a batched world VBO.
+- **Four vehicles** — Falcon GT (supercar), Vortex X (hypercar), Blaze RS
+  (muscle car) and Raptor 900 (superbike), each with its own colour scheme,
+  proportions and handling stats.
+- **Three drivers** — Arjun, Meera and Kabir, each with a distinct suit and
+  helmet colour shown in the showroom.
+- **Three race modes**
+  - Quick Race: 3 laps against three AI rivals, live position and lap timing.
+  - Time Trial: 3 laps alone against the clock.
+  - Free Drive: open-ended driving around the island.
+- **Arcade driving model** — throttle, brake/reverse, speed-sensitive
+  steering, grip, engine braking, barrier and AI collisions, dust, sparks,
+  tyre smoke, nitro flames and camera shake.
+- **Nitro and horn** — hold nitro for a 22% top-speed boost with a blue flame;
+  the horn button plays a synthesized horn and the engine note changes.
+- **Three cameras** — chase, hood and cinematic drone, switchable from the
+  HUD or Settings and remembered between sessions.
+- **Touch controls** — a draggable steering wheel plus gas, brake, nitro and
+  horn buttons; multi-touch works, so you can steer and accelerate together.
+- **Optional tilt steering** — enabled in Settings; the neutral angle is
+  calibrated during the countdown and re-learned after screen rotation.
+- **Race HUD** — speed dial, gear, lap counter, timer, best lap, mini-map,
+  live positions, nitro bar, countdown lights, crash feedback and toasts.
+- **Pause and results** — resume, restart, reset the car onto the track, sound
+  toggle, exit to menu; results show position, total time, best lap, top
+  speed, a full classification table and a NEW BEST badge.
+- **Garage and records** — vehicle, driver, camera and sound choices persist;
+  best laps are stored per mode and can be cleared from Settings.
+- **Cutout-safe UI** — menus and the race HUD reserve safe insets around
+  display cutouts; overlays stay centred and clear of the screen edges.
+
+## Controls
+
+| Control | Action |
+| --- | --- |
+| Steering wheel | Drag left/right around the wheel |
+| GAS / BRAKE | Hold to accelerate / brake or reverse |
+| NITRO | Hold for a speed boost while the nitro bar lasts |
+| HORN | Tap to sound the horn |
+| Camera button | Cycle chase → hood → drone |
+| Pause button / Back | Pause the race |
+| Settings | Sound, tilt steering and camera preference |
+
+On the pause overlay, **Back** resumes the race. On the menu, **Back** opens
+or cancels the exit confirmation.
 
 ## Source layout
 
 ```
 app/src/main/java/com/pkstudy/carrace/
-  MainActivity.java      full-screen activity + lifecycle
-  GameSurfaceView.java   GLSurfaceView setup
-  GameRenderer.java      GLES 2.0 scene, camera, car, environment, fog
-  GameWorld.java         speed / distance / timer / pause state
-  HudView.java           canvas HUD + pause menu + touch handling
-  Mesh.java              primitive mesh builders (box, plane, cone, cylinder, disc)
-app/src/main/AndroidManifest.xml   landscape + GLES 2.0 requirement
-legacy/2d-car-race/      previous 2D prototype, preserved but not compiled
+  MainActivity.java      Activity shell, menu/HUD/race transitions, tilt sensor
+  GameSurfaceView.java   GLSurfaceView with an ES 2.0 context
+  GameRenderer.java      Renderer: world, vehicles, showroom, cameras, effects
+  GameSession.java       Physics, AI, laps, positions, collisions, particles
+  Track.java             Circuit geometry, scenery and world-mesh builder
+  WorldMesh.java         Batched static vertex-coloured VBO
+  Mesh.java              Primitive meshes (box, plane, cylinder, sphere, disc)
+  VehicleSpec.java       Vehicle definitions and AI vehicle selection
+  DriverSpec.java        Driver profiles
+  GamePrefs.java         SharedPreferences for garage, settings and records
+  SoundManager.java      SoundPool engine loop and one-shot effects
+  MenuView.java          Showroom menu, mode select, garage, settings, exit
+  HudView.java           Race HUD, touch controls, pause and results overlays
+  UiKit.java             Shared Canvas styling, fonts and widgets
+  GameWorld.java         Unused Phase 1 state holder (kept for reference)
+app/src/main/res/raw/     Synthesized WAV effects and seamless engine loop
+legacy/2d-car-race/      Previous 2D prototype, preserved but not compiled
+sim/                     Offline track/physics/AI simulation (developer tool)
 ```
 
 ## Build
 
-The project is Gradle-ready, and can also be built on-device with the manual
-toolchain in `build_apk.sh` (aapt2, javac, d8, apksigner):
+The project is Gradle-ready (Android Gradle Plugin 8.2.2, compileSdk 34) and
+also builds on-device without Gradle using the manual toolchain:
 
 ```bash
 bash build_apk.sh
 ```
 
-The script expects `android.jar` at `../sdk/android-35/android.jar`, or set
-`ANDROID_JAR=/path/to/android.jar`. Output: `CarRace.apk`, signed with the
-project debug keystore.
+The script expects `android.jar` at `../sdk/android-35/android.jar`; set
+`ANDROID_JAR=/path/to/android.jar` to override. It compiles resources with
+`aapt2`, Java with `javac`, dexes with `d8`, packages with `zip` and signs
+with `apksigner`. Output: `CarRace.apk`, signed with
+`keystore/debug.keystore`. Keep that keystore to preserve update signatures.
 
-## Verification status
+## Offline verification
 
-Phase 1 was verified at build level: resources compile and link, Java compiles,
-D8 dexing succeeds, the GLSL shaders pass `glslangValidator`, and the signed
-APK passes `apksigner verify` with the expected package, landscape orientation
-and GLES 2.0 feature. On-device gameplay testing is still pending.
+The simulation can be compiled and run on the host JVM:
+
+```bash
+javac -source 8 -target 8 -Xlint:-options \
+  -cp ../sdk/android-35/android.jar -d sim/classes \
+  app/src/main/java/com/pkstudy/carrace/{Track,WorldMesh,Mesh,VehicleSpec,DriverSpec,GameSession}.java \
+  sim/com/pkstudy/carrace/SimMain.java
+java -cp sim/classes com.pkstudy.carrace.SimMain
+```
+
+It exercises every vehicle and all three modes and reports lap times, final
+positions, speed and collisions. The current build also passes resource
+linking, Java compilation, D8 dexing, GLSL validation and APK signature
+verification. On-device installation and gameplay testing are still pending.
+
+## App details
+
+- App name: **Car Race**
+- Package: `com.pkstudy.carrace`
+- Version: 2.0 (versionCode 2)
+- minSdk 24, targetSdk 34
+- Android landscape, full-screen, OpenGL ES 2.0 required
+- No network, storage or location permissions

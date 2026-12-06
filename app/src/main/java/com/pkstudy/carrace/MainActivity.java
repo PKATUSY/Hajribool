@@ -1,39 +1,105 @@
 package com.pkstudy.carrace;
 
 import android.app.Activity;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Surface;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 /**
- * Phase 1 entry point: a full screen, landscape 3D game screen with a working
- * pause / resume flow. No menu is shown - the player lands directly in the race
- * scene, as required by the game design.
+ * Game shell: owns the GL surface, the showroom / menu overlay, the race HUD,
+ * the audio engine and the tilt sensor. All menu transitions happen here, so
+ * every screen and button has a real action behind it.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity
+        implements MenuView.Listener, HudView.Listener, SensorEventListener {
 
+    private FrameLayout root;
     private GameSurfaceView gameSurfaceView;
+    private MenuView menuView;
     private HudView hudView;
+    private SoundManager sound;
+    private GamePrefs prefs;
+
+    private GameSession session;
+    private boolean lifecyclePaused;
+    private boolean userPaused;
+    private int lastCrash;
+    private int lastNitro;
+    private int lastCountdown = -1;
+    private int lastState = -1;
+
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private boolean sensorRegistered;
+    private float tiltFiltered;
+    private float tiltZero;
+    private int tiltCalibrationSamples;
+    private int lastDisplayRotation = -1;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            tickAudio();
+            handler.postDelayed(this, 80L);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+        }
         hideSystemUi();
 
-        FrameLayout root = new FrameLayout(this);
-        gameSurfaceView = new GameSurfaceView(this);
-        hudView = new HudView(this, gameSurfaceView.getRenderer().getWorld());
+        prefs = new GamePrefs(this);
+        sound = new SoundManager(this);
+        sound.setEnabled(prefs.sound());
 
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) {
+            accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        }
+
+        gameSurfaceView = new GameSurfaceView(this);
+        menuView = new MenuView(this, prefs);
+        hudView = new HudView(this, prefs);
+        menuView.setListener(this);
+        hudView.setListener(this);
+
+        root = new FrameLayout(this);
         root.addView(gameSurfaceView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(menuView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(hudView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
+        hudView.setVisibility(View.GONE);
         setContentView(root);
+
+        GameRenderer renderer = gameSurfaceView.getRenderer();
+        renderer.setShowroomSelection(prefs.vehicle(), prefs.driver());
+        renderer.setShowroomBias(1f);
+        showMenu(true);
+        handler.post(ticker);
     }
 
     @Override
@@ -55,16 +121,360 @@ public class MainActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
+    // ------------------------------------------------------------ transitions
+
+    private void showMenu(boolean mainScreen) {
+        raceCleanup();
+        menuView.setVisibility(View.VISIBLE);
+        hudView.setVisibility(View.GONE);
+        if (mainScreen) {
+            menuView.showMain();
+        }
+        updateSensorRegistration();
+    }
+
+    private void raceCleanup() {
+        GameSession old = session;
+        if (old != null) {
+            prefs.saveBestLap(old.mode, old.getBestLap());
+        }
+        session = null;
+        userPaused = false;
+        lifecyclePaused = false;
+        if (gameSurfaceView != null) {
+            gameSurfaceView.getRenderer().setSession(null);
+        }
+        if (sound != null) {
+            sound.stopEngine();
+        }
+        if (hudView != null) {
+            hudView.releaseControls();
+            hudView.setSession(null);
+        }
+        updateSensorRegistration();
+    }
+
+    private void startRace(int mode) {
+        GameRenderer renderer = gameSurfaceView.getRenderer();
+        int camera = prefs.camera();
+        GameSession game = new GameSession(renderer.track, mode,
+                prefs.vehicle(), prefs.driver(), prefs.bestLap(mode), camera);
+        game.setFinishListener(new GameSession.FinishListener() {
+            @Override
+            public void onPlayerFinished(final GameSession finished) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        onRaceFinished(finished);
+                    }
+                });
+            }
+        });
+
+        session = game;
+        userPaused = false;
+        lifecyclePaused = false;
+        lastCrash = 0;
+        lastNitro = 0;
+        lastCountdown = -1;
+        lastState = -1;
+        tiltFiltered = 0f;
+        tiltZero = 0f;
+
+        renderer.setSession(game);
+        menuView.setVisibility(View.GONE);
+        hudView.setVisibility(View.VISIBLE);
+        hudView.setSession(game);
+
+        sound.setEnabled(prefs.sound());
+        sound.startEngine();
+        updateSensorRegistration();
+    }
+
+    private void onRaceFinished(GameSession finished) {
+        if (finished != session) {
+            return;
+        }
+        prefs.saveBestLap(finished.mode, finished.getBestLap());
+        sound.playFinish();
+        sound.stopEngine();
+        updateSensorRegistration();
+    }
+
+    private void exitToGarage() {
+        showMenu(false);
+        menuView.showGarage();
+    }
+
+    @Override
+    public void onStartRace(int mode) {
+        startRace(mode);
+    }
+
+    @Override
+    public void onExitApp() {
+        raceCleanup();
+        sound.release();
+        finish();
+    }
+
+    @Override
+    public void onShowroomSelection(int vehicle, int driver) {
+        if (gameSurfaceView != null) {
+            gameSurfaceView.getRenderer().setShowroomSelection(vehicle, driver);
+        }
+    }
+
+    void setShowroomBias(float target) {
+        if (gameSurfaceView != null) {
+            gameSurfaceView.getRenderer().setShowroomBias(target);
+        }
+    }
+
+    @Override
+    public void onSoundToggled(boolean enabled) {
+        prefs.setSound(enabled);
+        sound.setEnabled(enabled);
+        if (!enabled || session == null || session.isPaused()
+                || session.state == GameSession.STATE_FINISHED) {
+            sound.pauseEngine();
+        }
+    }
+
+    @Override
+    public void onUiClick() {
+        sound.playClick();
+    }
+
+    // ------------------------------------------------------------ HUD callbacks
+
+    @Override
+    public void onPauseRequested() {
+        if (session == null || session.state == GameSession.STATE_FINISHED) {
+            return;
+        }
+        session.setPaused(true);
+        userPaused = true;
+        sound.pauseEngine();
+        hudView.releaseControls();
+        updateSensorRegistration();
+    }
+
+    @Override
+    public void onResumeRequested() {
+        if (session == null) {
+            return;
+        }
+        session.setPaused(false);
+        userPaused = false;
+        sound.resumeEngine();
+        updateSensorRegistration();
+    }
+
+    @Override
+    public void onRestartRequested() {
+        if (session != null) {
+            prefs.saveBestLap(session.mode, session.getBestLap());
+            startRace(session.mode);
+        }
+    }
+
+    @Override
+    public void onResetCarRequested() {
+        if (session != null) {
+            session.resetPlayer();
+        }
+    }
+
+    @Override
+    public void onExitToMenuRequested() {
+        showMenu(true);
+    }
+
+    @Override
+    public void onGarageRequested() {
+        exitToGarage();
+    }
+
+    @Override
+    public void onCameraRequested() {
+        if (session == null) {
+            return;
+        }
+        int next = (session.getCameraMode() + 1) % GameSession.CAMERA_COUNT;
+        session.setCameraMode(next);
+        prefs.setCamera(next);
+    }
+
+    @Override
+    public void onHorn() {
+        sound.playHorn();
+    }
+
+    // ------------------------------------------------------------ audio ticker
+
+    private void tickAudio() {
+        GameSession game = session;
+        if (game == null) {
+            lastState = -1;
+            lastCountdown = -1;
+            return;
+        }
+        if (game.state == GameSession.STATE_COUNTDOWN && !game.isPaused()) {
+            int number = (int) Math.ceil(game.getCountdown());
+            if (number != lastCountdown && number >= 1 && number <= 3) {
+                sound.playCountdown(false);
+                lastCountdown = number;
+            }
+        }
+        if (lastState == GameSession.STATE_COUNTDOWN
+                && game.state == GameSession.STATE_RACING) {
+            sound.playCountdown(true);
+        }
+        if (game.state == GameSession.STATE_RACING && !game.isPaused()) {
+            sound.updateEngine(game.getSpeedKmh(), game.input.gas, game.isBoosting());
+        }
+
+        int crash = game.getCrashCounter();
+        if (crash != lastCrash) {
+            if (crash > lastCrash) {
+                sound.playCrash();
+                if (hudView != null) {
+                    hudView.crashFeedback();
+                }
+            }
+            lastCrash = crash;
+        }
+        int nitro = game.getNitroCounter();
+        if (nitro != lastNitro) {
+            if (nitro > lastNitro) {
+                sound.playNitro();
+            }
+            lastNitro = nitro;
+        }
+        lastState = game.state;
+        if (game.state == GameSession.STATE_FINISHED && sensorRegistered) {
+            updateSensorRegistration();
+        }
+    }
+
+    // ------------------------------------------------------------ tilt
+
+    private void updateSensorRegistration() {
+        boolean want = prefs != null && prefs.tilt() && session != null
+                && !session.isPaused()
+                && session.state != GameSession.STATE_FINISHED
+                && accelerometer != null && sensorManager != null;
+        if (want && !sensorRegistered) {
+            sensorManager.registerListener(this, accelerometer,
+                    SensorManager.SENSOR_DELAY_GAME);
+            sensorRegistered = true;
+            tiltFiltered = 0f;
+            tiltCalibrationSamples = 24;
+            lastDisplayRotation = -1;
+        } else if (!want && sensorRegistered) {
+            sensorManager.unregisterListener(this);
+            sensorRegistered = false;
+            lastDisplayRotation = -1;
+            if (session != null) {
+                session.setTilt(0f);
+            }
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        GameSession game = session;
+        if (game == null || event.values.length < 2) {
+            return;
+        }
+        int rotation = Surface.ROTATION_0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            rotation = getDisplay() != null ? getDisplay().getRotation() : Surface.ROTATION_0;
+        } else {
+            rotation = getWindowManager().getDefaultDisplay().getRotation();
+        }
+        if (rotation != lastDisplayRotation) {
+            lastDisplayRotation = rotation;
+            // The screen axes changed (rotation or first event): re-learn neutral.
+            tiltFiltered = 0f;
+            tiltCalibrationSamples = Math.max(tiltCalibrationSamples, 18);
+        }
+
+        float axis;
+        if (rotation == Surface.ROTATION_90) {
+            axis = event.values[1];
+        } else if (rotation == Surface.ROTATION_270) {
+            axis = -event.values[1];
+        } else if (rotation == Surface.ROTATION_180) {
+            axis = -event.values[0];
+        } else {
+            axis = event.values[0];
+        }
+
+        tiltFiltered += (axis - tiltFiltered) * 0.28f;
+        if (game.state == GameSession.STATE_COUNTDOWN) {
+            // Calibrate whatever angle the player naturally holds on the grid.
+            tiltZero = tiltFiltered;
+            tiltCalibrationSamples = 0;
+            game.setTilt(0f);
+            return;
+        }
+        if (tiltCalibrationSamples > 0) {
+            tiltCalibrationSamples--;
+            tiltZero = tiltFiltered;
+            game.setTilt(0f);
+            return;
+        }
+        float delta = tiltFiltered - tiltZero;
+        float dead = 0.55f;
+        float value = 0f;
+        if (Math.abs(delta) > dead) {
+            value = (delta - Math.signum(delta) * dead) / 5.0f;
+        }
+        game.setTilt(Math.max(-1f, Math.min(1f, value)) * 0.9f);
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+    }
+
+    // ------------------------------------------------------------ lifecycle
+
     @Override
     protected void onResume() {
         super.onResume();
         if (gameSurfaceView != null) {
             gameSurfaceView.onResumeGame();
         }
+        sound.resumeAll();
+        if (lifecyclePaused && session != null && !userPaused
+                && session.state != GameSession.STATE_FINISHED) {
+            session.setPaused(false);
+            sound.resumeEngine();
+        } else if (session == null || session.isPaused()
+                || session.state == GameSession.STATE_FINISHED) {
+            sound.pauseEngine();
+        }
+        lifecyclePaused = false;
+        updateSensorRegistration();
     }
 
     @Override
     protected void onPause() {
+        lifecyclePaused = true;
+        if (session != null && !session.isPaused()) {
+            session.setPaused(true);
+        }
+        if (hudView != null) {
+            hudView.releaseControls();
+        }
+        sound.pauseEngine();
+        sound.pauseAll();
+        if (sensorRegistered) {
+            sensorManager.unregisterListener(this);
+            sensorRegistered = false;
+        }
         if (gameSurfaceView != null) {
             gameSurfaceView.onPauseGame();
         }
@@ -72,12 +482,30 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(ticker);
+        if (sensorManager != null && sensorRegistered) {
+            sensorManager.unregisterListener(this);
+            sensorRegistered = false;
+        }
+        if (sound != null) {
+            sound.release();
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onBackPressed() {
-        if (gameSurfaceView != null
-                && !gameSurfaceView.getRenderer().getWorld().isPaused()) {
-            gameSurfaceView.getRenderer().getWorld().setPaused(true);
+        if (session != null) {
+            if (session.state == GameSession.STATE_FINISHED) {
+                showMenu(true);
+            } else if (session.isPaused()) {
+                onResumeRequested();
+            } else {
+                onPauseRequested();
+            }
             return;
         }
-        super.onBackPressed();
+        menuView.handleBack();
     }
 }

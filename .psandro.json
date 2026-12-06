@@ -6,10 +6,10 @@
   "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
   "language": "java",
   "lastApkPath": "/sdcard/PK STUDY/Car Race/CarRace.apk",
-  "lastWorkflowRunId": 47609522595,
+  "lastWorkflowRunId": 47611388193,
   "minSdk": 24,
   "packageName": "com.pkstudy.carrace",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796533522635
+  "updatedAt": 1796539668855
 }

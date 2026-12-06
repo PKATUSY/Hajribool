@@ -119,6 +119,39 @@ final class Mesh {
         return b.build();
     }
 
+
+    static Mesh sphere(int rings, int segments) {
+        Builder b = new Builder();
+        for (int r = 0; r < rings; r++) {
+            double p0 = Math.PI * r / rings;
+            double p1 = Math.PI * (r + 1) / rings;
+            float y0 = (float) Math.cos(p0);
+            float y1 = (float) Math.cos(p1);
+            float rad0 = (float) Math.sin(p0);
+            float rad1 = (float) Math.sin(p1);
+            for (int s = 0; s < segments; s++) {
+                double t0 = Math.PI * 2.0 * s / segments;
+                double t1 = Math.PI * 2.0 * (s + 1) / segments;
+                float x00 = rad0 * (float) Math.cos(t0);
+                float z00 = rad0 * (float) Math.sin(t0);
+                float x01 = rad0 * (float) Math.cos(t1);
+                float z01 = rad0 * (float) Math.sin(t1);
+                float x10 = rad1 * (float) Math.cos(t0);
+                float z10 = rad1 * (float) Math.sin(t0);
+                float x11 = rad1 * (float) Math.cos(t1);
+                float z11 = rad1 * (float) Math.sin(t1);
+
+                b.triangle(x00, y0, z00, x00, y0, z00,
+                        x10, y1, z10, x10, y1, z10,
+                        x11, y1, z11, x11, y1, z11);
+                b.triangle(x00, y0, z00, x00, y0, z00,
+                        x11, y1, z11, x11, y1, z11,
+                        x01, y0, z01, x01, y0, z01);
+            }
+        }
+        return b.build();
+    }
+
     static Mesh cylinder(int segments) {
         Builder b = new Builder();
         for (int i = 0; i < segments; i++) {
