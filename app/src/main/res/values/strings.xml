@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Car Race</string>
-    <string name="welcome_title">Car Race</string>
-    <string name="welcome_subtitle">Drag to steer, collect coins and dodge the traffic</string>
+    <string name="welcome_title">Car Race 3D</string>
+    <string name="welcome_subtitle">PK STUDY racing game</string>
     <string name="btn_action">Start Racing</string>
 </resources>

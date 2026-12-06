@@ -8,8 +8,8 @@
   "lastApkPath": "/sdcard/PK STUDY/Car Race/CarRace.apk",
   "lastWorkflowRunId": 0,
   "minSdk": 24,
-  "packageName": "com.pkstuy.carrace",
+  "packageName": "com.pkstudy.carrace",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796529790501
+  "updatedAt": 1796531763866
 }

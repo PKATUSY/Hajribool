@@ -46,7 +46,7 @@ aapt2 compile --dir "$APP_DIR/res" -o "$BUILD_DIR/res.zip"
 # Gradle takes the package name from app/build.gradle, but aapt2 needs it in
 # the manifest. Use a temporary copy so the source manifest stays Gradle-ready.
 MANIFEST="$BUILD_DIR/AndroidManifest.xml"
-sed '0,/<manifest /s//<manifest package="com.pkstuy.carrace" /' \
+sed '0,/<manifest /s//<manifest package="com.pkstudy.carrace" /' \
     "$APP_DIR/AndroidManifest.xml" > "$MANIFEST"
 
 echo "==> Linking resources and manifest"
