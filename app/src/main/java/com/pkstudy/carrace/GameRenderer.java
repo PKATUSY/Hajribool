@@ -307,6 +307,12 @@ final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(uUseVertexColor, 1f);
         GLES20.glUniform4f(uColor, 1f, 1f, 1f, 1f);
         GLES20.glUniform1f(uLit, 1f);
+        // The static world is already in world space: use the view-projection
+        // directly and an identity model matrix. Without this the VBO would be
+        // transformed by the previous frame's last vehicle/part matrix.
+        GLES20.glUniformMatrix4fv(uMvp, 1, false, viewProjection, 0);
+        Matrix.setIdentityM(model, 0);
+        GLES20.glUniformMatrix4fv(uModel, 1, false, model, 0);
         worldMesh.draw(aPosition, aNormal, aColor);
         GLES20.glDisableVertexAttribArray(aColor);
         GLES20.glUniform1f(uUseVertexColor, 0f);
@@ -657,6 +663,9 @@ final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(uUseVertexColor, 1f);
         GLES20.glUniform4f(uColor, 1f, 1f, 1f, 1f);
         GLES20.glUniform1f(uLit, 1f);
+        GLES20.glUniformMatrix4fv(uMvp, 1, false, viewProjection, 0);
+        Matrix.setIdentityM(model, 0);
+        GLES20.glUniformMatrix4fv(uModel, 1, false, model, 0);
         studioMesh.draw(aPosition, aNormal, aColor);
         GLES20.glDisableVertexAttribArray(aColor);
         GLES20.glUniform1f(uUseVertexColor, 0f);

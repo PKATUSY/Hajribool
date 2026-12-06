@@ -117,7 +117,7 @@ verification. On-device installation and gameplay testing are still pending.
 
 - App name: **Car Race**
 - Package: `com.pkstudy.carrace`
-- Version: 2.0 (versionCode 2)
+- Version: 2.1 (versionCode 3)
 - minSdk 24, targetSdk 34
 - Android landscape, full-screen, OpenGL ES 2.0 required
 - No network, storage or location permissions
