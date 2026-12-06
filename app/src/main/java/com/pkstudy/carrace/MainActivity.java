@@ -15,6 +15,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import java.util.Locale;
+
 /**
  * Game shell: owns the GL surface, the showroom / menu overlay, the race HUD,
  * the audio engine and the tilt sensor. All menu transitions happen here, so
@@ -103,6 +105,7 @@ public class MainActivity extends Activity
 
         GameRenderer renderer = gameSurfaceView.getRenderer();
         renderer.setShowroomSelection(prefs.vehicle(), prefs.driver());
+        renderer.setCameraHeight(prefs.cameraHeight());
         renderer.setShowroomBias(1f);
         showMenu(true);
         handler.post(ticker);
@@ -162,6 +165,7 @@ public class MainActivity extends Activity
 
     private void startRace(int mode) {
         GameRenderer renderer = gameSurfaceView.getRenderer();
+        renderer.setCameraHeight(prefs.cameraHeight());
         int camera = prefs.camera();
         GameSession game = new GameSession(renderer.track, mode,
                 prefs.vehicle(), prefs.driver(), prefs.bestLap(mode), camera);
@@ -316,6 +320,29 @@ public class MainActivity extends Activity
         int next = (session.getCameraMode() + 1) % GameSession.CAMERA_COUNT;
         session.setCameraMode(next);
         prefs.setCamera(next);
+    }
+
+    @Override
+    public void onCameraUp() {
+        changeCameraHeight(0.4f);
+    }
+
+    @Override
+    public void onCameraDown() {
+        changeCameraHeight(-0.4f);
+    }
+
+    private void changeCameraHeight(float delta) {
+        float height = Math.max(-1.2f, Math.min(2.8f,
+                prefs.cameraHeight() + delta));
+        prefs.setCameraHeight(height);
+        if (gameSurfaceView != null) {
+            gameSurfaceView.getRenderer().setCameraHeight(height);
+        }
+        if (hudView != null) {
+            hudView.showHint(String.format(Locale.US,
+                    "CAMERA HEIGHT %.1f m", height));
+        }
     }
 
     @Override
@@ -488,6 +515,9 @@ public class MainActivity extends Activity
         float roll = deadZone(tiltFilteredX - tiltZeroX, 0.35f) / 4.4f;
         float pitch = deadZone(tiltFilteredY - tiltZeroY, 1.20f) / 4.4f;
         float value = Math.max(-1f, Math.min(1f, roll + pitch));
+        // Match the direction the player expects: tilting toward a side turns
+        // the car that way. The FLIP setting applies an extra reversal.
+        value = -value;
         if (tiltInvert) {
             value = -value;
         }

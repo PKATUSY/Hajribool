@@ -38,6 +38,10 @@ final class HudView extends View {
 
         void onCameraRequested();
 
+        void onCameraUp();
+
+        void onCameraDown();
+
         void onTiltToggled(boolean enabled);
 
         void onHorn();
@@ -55,6 +59,8 @@ final class HudView extends View {
     private static final int ROLE_TAP_CAMERA = 6;
     private static final int ROLE_TAP_HORN = 7;
     private static final int ROLE_TAP_TILT = 8;
+    private static final int ROLE_TAP_CAM_UP = 9;
+    private static final int ROLE_TAP_CAM_DOWN = 10;
 
     private final UiKit ui;
     private final GamePrefs prefs;
@@ -66,6 +72,8 @@ final class HudView extends View {
     private final RectF infoRect = new RectF();
     private final RectF mapRect = new RectF();
     private final RectF cameraRect = new RectF();
+    private final RectF camUpRect = new RectF();
+    private final RectF camDownRect = new RectF();
     private final RectF tiltRect = new RectF();
     private final RectF wheelRect = new RectF();
     private final RectF gasRect = new RectF();
@@ -254,9 +262,14 @@ final class HudView extends View {
 
         float camSize = ui.dp(36f);
         float camTop = mapRect.bottom + ui.dp(6f);
+        float camGap = ui.dp(6f);
         cameraRect.set(right - camSize, camTop, right, camTop + camSize);
-        tiltRect.set(cameraRect.left - camSize - ui.dp(6f), camTop,
-                cameraRect.left - ui.dp(6f), camTop + camSize);
+        camUpRect.set(cameraRect.left - camGap - camSize, camTop,
+                cameraRect.left - camGap, camTop + camSize);
+        camDownRect.set(camUpRect.left - camGap - camSize, camTop,
+                camUpRect.left - camGap, camTop + camSize);
+        tiltRect.set(camDownRect.left - camGap - camSize, camTop,
+                camDownRect.left - camGap, camTop + camSize);
 
         float wheelR = Math.min(h * 0.225f, w * 0.105f);
         float wheelCx = left + wheelR + ui.dp(4f);
@@ -365,6 +378,7 @@ final class HudView extends View {
         drawInfoPanel(canvas);
         drawMinimap(canvas);
         drawCameraButton(canvas);
+        drawCamHeightButtons(canvas);
         drawTiltButton(canvas);
         drawSteeringWheel(canvas);
         drawPedals(canvas);
@@ -503,6 +517,42 @@ final class HudView extends View {
         String cam = cameraName();
         ui.text(canvas, cam, cameraRect.centerX(), cameraRect.bottom + ui.dp(9f),
                 6.8f, 0xCCE8EEF6, ui.medium, Paint.Align.CENTER);
+    }
+
+    private void drawCamHeightButtons(Canvas canvas) {
+        drawCamStep(canvas, camDownRect, false);
+        drawCamStep(canvas, camUpRect, true);
+        ui.text(canvas, "HEIGHT",
+                (camDownRect.centerX() + camUpRect.centerX()) / 2f,
+                camDownRect.bottom + ui.dp(9f), 6.2f, 0x99E8EEF6,
+                ui.medium, Paint.Align.CENTER);
+    }
+
+    private void drawCamStep(Canvas canvas, RectF rect, boolean up) {
+        ui.fill(canvas, rect, 11f, 0x8C080D13);
+        ui.paint.setStyle(Paint.Style.STROKE);
+        ui.paint.setStrokeWidth(ui.dp(1f));
+        ui.paint.setColor(0x30FFFFFF);
+        canvas.drawRoundRect(rect, ui.dp(11f), ui.dp(11f), ui.paint);
+        ui.paint.setStyle(Paint.Style.FILL);
+
+        float cx = rect.centerX();
+        float cy = rect.centerY();
+        float h = ui.dp(4.6f);
+        float w = ui.dp(5.2f);
+        path.reset();
+        if (up) {
+            path.moveTo(cx, cy - h);
+            path.lineTo(cx - w, cy + h * 0.55f);
+            path.lineTo(cx + w, cy + h * 0.55f);
+        } else {
+            path.moveTo(cx, cy + h);
+            path.lineTo(cx - w, cy - h * 0.55f);
+            path.lineTo(cx + w, cy - h * 0.55f);
+        }
+        path.close();
+        ui.paint.setColor(0xFFF5F7FA);
+        canvas.drawPath(path, ui.paint);
     }
 
     private void drawTiltButton(Canvas canvas) {
@@ -1050,6 +1100,10 @@ final class HudView extends View {
                 role = ROLE_TAP_PAUSE;
             } else if (cameraRect.contains(x, y)) {
                 role = ROLE_TAP_CAMERA;
+            } else if (camUpRect.contains(x, y)) {
+                role = ROLE_TAP_CAM_UP;
+            } else if (camDownRect.contains(x, y)) {
+                role = ROLE_TAP_CAM_DOWN;
             } else if (tiltRect.contains(x, y)) {
                 role = ROLE_TAP_TILT;
             } else if (hornRect.contains(x, y)) {
@@ -1126,6 +1180,16 @@ final class HudView extends View {
                 click();
                 listener.onCameraRequested();
                 showToast("CAMERA: " + cameraName());
+                return true;
+            }
+            if (role == ROLE_TAP_CAM_UP) {
+                click();
+                listener.onCameraUp();
+                return true;
+            }
+            if (role == ROLE_TAP_CAM_DOWN) {
+                click();
+                listener.onCameraDown();
                 return true;
             }
             if (role == ROLE_TAP_TILT) {

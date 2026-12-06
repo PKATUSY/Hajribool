@@ -12,6 +12,15 @@ final class GamePrefs {
 
     GamePrefs(Context context) {
         prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        // v2.4 flips the raw tilt sign so tilting the phone matches the car's
+        // turn direction. Clear any old manual flip once, then let the FLIP
+        // setting work relative to the corrected baseline.
+        if (!prefs.getBoolean("tiltSignV2", false)) {
+            prefs.edit()
+                    .putBoolean("tiltInvert", false)
+                    .putBoolean("tiltSignV2", true)
+                    .apply();
+        }
     }
 
     int vehicle() {
@@ -63,6 +72,14 @@ final class GamePrefs {
         prefs.edit().putBoolean("tiltInvert", value).apply();
     }
 
+    float cameraHeight() {
+        return clamp(prefs.getFloat("cameraHeight", 0f), -1.2f, 2.8f);
+    }
+
+    void setCameraHeight(float value) {
+        prefs.edit().putFloat("cameraHeight", clamp(value, -1.2f, 2.8f)).apply();
+    }
+
     float bestLap(int mode) {
         return prefs.getFloat("bestLap" + mode, 0f);
     }
@@ -86,6 +103,10 @@ final class GamePrefs {
     }
 
     private static int clamp(int value, int min, int max) {
+        return value < min ? min : (value > max ? max : value);
+    }
+
+    private static float clamp(float value, float min, float max) {
         return value < min ? min : (value > max ? max : value);
     }
 }

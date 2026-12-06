@@ -26,8 +26,9 @@ No ads, no analytics and no internet permission: everything runs offline.
   tyre smoke, nitro flames and camera shake.
 - **Nitro and horn** — hold nitro for a 22% top-speed boost with a blue flame;
   the horn button plays a synthesized horn and the engine note changes.
-- **Three cameras** — chase, hood and cinematic drone, switchable from the
-  HUD or Settings and remembered between sessions.
+- **Three cameras** — stable chase, hood and cinematic drone, switchable from
+  the HUD or Settings and remembered between sessions. The chase camera no
+  longer rolls or swings while steering, and its height is adjustable.
 - **Touch controls** — a draggable steering wheel plus gas, brake, nitro and
   horn buttons; multi-touch works, so you can steer and accelerate together.
 - **Tilt steering** — ON by default; tilt the phone left/right or up/down to
@@ -56,6 +57,7 @@ No ads, no analytics and no internet permission: everything runs offline.
 | NITRO | Hold for a speed boost while the nitro bar lasts |
 | HORN | Tap to sound the horn |
 | Camera button | Cycle chase → hood → drone |
+| Height ▲ / ▼ | Raise or lower the camera; the chosen height is remembered |
 | Pause button / Back | Pause the race |
 | Settings | Sound, tilt steering and camera preference |
 
@@ -122,7 +124,7 @@ verification. On-device installation and gameplay testing are still pending.
 
 - App name: **Car Race**
 - Package: `com.pkstudy.carrace`
-- Version: 2.3 (versionCode 5)
+- Version: 2.4.1 (versionCode 7)
 - minSdk 24, targetSdk 34
 - Android landscape, full-screen, OpenGL ES 2.0 required
 - No network, storage or location permissions

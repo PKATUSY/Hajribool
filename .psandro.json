@@ -6,10 +6,10 @@
   "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
   "language": "java",
   "lastApkPath": "/data/user/0/com.pkstudy.psandrostudio/files/apks/Hajribool/app-debug.apk",
-  "lastWorkflowRunId": 47621854756,
+  "lastWorkflowRunId": 47640362593,
   "minSdk": 24,
   "packageName": "com.pkstudy.carrace",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796554031189
+  "updatedAt": 1796570876594
 }

@@ -156,6 +156,7 @@ final class GameRenderer implements GLSurfaceView.Renderer {
     private final float[] camPos = new float[3];
     private final float[] camLook = new float[3];
     private boolean cameraReady;
+    private float cameraHeightOffset;
     private float droneX;
     private float droneY;
     private float droneZ;
@@ -176,6 +177,10 @@ final class GameRenderer implements GLSurfaceView.Renderer {
     void setShowroomSelection(int vehicle, int driver) {
         showroomVehicle = Math.max(0, Math.min(VehicleSpec.ALL.length - 1, vehicle));
         showroomDriver = Math.max(0, Math.min(DriverSpec.ALL.length - 1, driver));
+    }
+
+    void setCameraHeight(float offset) {
+        cameraHeightOffset = Math.max(-1.2f, Math.min(2.8f, offset));
     }
 
     void setShowroomBias(float target) {
@@ -481,8 +486,6 @@ final class GameRenderer implements GLSurfaceView.Renderer {
         GameSession.Racer p = game.player;
         float fx = (float) Math.sin(p.heading);
         float fz = -(float) Math.cos(p.heading);
-        float rx = (float) Math.cos(p.heading);
-        float rz = (float) Math.sin(p.heading);
         float baseY = Track.ROAD_Y;
 
         float targetX;
@@ -495,8 +498,12 @@ final class GameRenderer implements GLSurfaceView.Renderer {
         int mode = game.getCameraMode();
 
         if (mode == GameSession.CAMERA_HOOD) {
+            // The height control also works from the hood view, but keep its
+            // range tighter so the camera never dips into the road or floats
+            // unrealistically far above the bonnet.
+            float hoodOffset = Math.max(-0.55f, Math.min(1.40f, cameraHeightOffset));
             targetX = p.x + fx * 0.9f;
-            targetY = baseY + 1.34f;
+            targetY = baseY + 1.34f + hoodOffset;
             targetZ = p.z + fz * 0.9f;
             lookX = p.x + fx * 16f;
             lookY = baseY + 1.20f;
@@ -511,13 +518,16 @@ final class GameRenderer implements GLSurfaceView.Renderer {
             lookZ = p.z + fz * 9f;
             smooth = 1f - (float) Math.exp(-dt * 6f);
         } else {
-            targetX = p.x - fx * 7.4f - rx * 0.5f;
-            targetY = baseY + 3.05f + speedFactor * 0.18f;
-            targetZ = p.z - fz * 7.4f - rz * 0.5f;
-            lookX = p.x + fx * 7.5f;
+            // Keep the chase camera centred behind the car and at a stable
+            // height: no steering roll or speed-based bobbing. The player can
+            // raise/lower it with the camera-height buttons.
+            targetX = p.x - fx * 7.4f;
+            targetY = baseY + 3.05f + cameraHeightOffset;
+            targetZ = p.z - fz * 7.4f;
+            lookX = p.x + fx * 9.5f;
             lookY = baseY + 1.05f;
-            lookZ = p.z + fz * 7.5f;
-            smooth = 1f - (float) Math.exp(-dt * 6.5f);
+            lookZ = p.z + fz * 9.5f;
+            smooth = 1f - (float) Math.exp(-dt * 14f);
         }
 
         if (!cameraReady) {
@@ -550,16 +560,6 @@ final class GameRenderer implements GLSurfaceView.Renderer {
                 camPos[0] + shX, camPos[1] + shY, camPos[2],
                 camLook[0] + shX * 0.5f, camLook[1] + shY * 0.5f, camLook[2],
                 0f, 1f, 0f);
-
-        float roll = 0f;
-        if (mode == GameSession.CAMERA_HOOD) {
-            roll = p.steerAngle * 10f;
-        } else if (mode == GameSession.CAMERA_CHASE) {
-            roll = p.steerAngle * 3.2f;
-        }
-        if (Math.abs(roll) > 0.01f) {
-            Matrix.rotateM(view, 0, roll, 0f, 0f, 1f);
-        }
     }
 
     private void updateDrone(GameSession game, float dt) {
@@ -573,7 +573,7 @@ final class GameRenderer implements GLSurfaceView.Renderer {
         float side = aerial ? 0f : 2.1f;
         float height = aerial ? 6.2f : 4.3f;
         float targetX = p.x - fx * back + rx * side;
-        float targetY = Track.ROAD_Y + height + (float) Math.sin(clock * 2.2f) * 0.12f;
+        float targetY = Track.ROAD_Y + height + cameraHeightOffset;
         float targetZ = p.z - fz * back + rz * side;
         float smooth = 1f - (float) Math.exp(-dt * 5.5f);
         if (!cameraReady) {
