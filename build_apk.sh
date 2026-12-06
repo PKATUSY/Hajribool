@@ -57,8 +57,8 @@ aapt2 link \
     --java "$BUILD_DIR/gen" \
     --min-sdk-version 24 \
     --target-sdk-version 34 \
-    --version-code 3 \
-    --version-name "2.1" \
+    --version-code 4 \
+    --version-name "2.2" \
     "$BUILD_DIR/res.zip"
 
 echo "==> Compiling Java sources"

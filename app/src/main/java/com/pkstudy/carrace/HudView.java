@@ -38,6 +38,8 @@ final class HudView extends View {
 
         void onCameraRequested();
 
+        void onTiltToggled(boolean enabled);
+
         void onHorn();
 
         void onSoundToggled(boolean enabled);
@@ -52,6 +54,7 @@ final class HudView extends View {
     private static final int ROLE_TAP_PAUSE = 5;
     private static final int ROLE_TAP_CAMERA = 6;
     private static final int ROLE_TAP_HORN = 7;
+    private static final int ROLE_TAP_TILT = 8;
 
     private final UiKit ui;
     private final GamePrefs prefs;
@@ -63,6 +66,7 @@ final class HudView extends View {
     private final RectF infoRect = new RectF();
     private final RectF mapRect = new RectF();
     private final RectF cameraRect = new RectF();
+    private final RectF tiltRect = new RectF();
     private final RectF wheelRect = new RectF();
     private final RectF gasRect = new RectF();
     private final RectF brakeRect = new RectF();
@@ -99,6 +103,7 @@ final class HudView extends View {
     private float overlayDownX;
     private float overlayDownY;
     private boolean soundOn = true;
+    private boolean tiltOn = true;
     private float topSpeed;
     private int lastState = -1;
     private long finishedAt;
@@ -111,12 +116,22 @@ final class HudView extends View {
         this.ui = new UiKit(context);
         this.density = context.getResources().getDisplayMetrics().density;
         soundOn = prefs.sound();
+        tiltOn = prefs.tilt();
         setClickable(true);
         setFocusable(true);
     }
 
     void setListener(Listener listener) {
         this.listener = listener;
+    }
+
+    void setTiltEnabled(boolean enabled) {
+        tiltOn = enabled;
+        invalidate();
+    }
+
+    void showHint(String text) {
+        showToast(text);
     }
 
     void setSession(GameSession game) {
@@ -128,6 +143,7 @@ final class HudView extends View {
         finishedAt = 0L;
         toastText = null;
         soundOn = prefs.sound();
+        tiltOn = prefs.tilt();
         if (game != null) {
             mapPoints = game.track.minimapPoints(120);
             mapMinX = Float.MAX_VALUE;
@@ -237,8 +253,10 @@ final class HudView extends View {
         mapRect.set(right - mapW, top, right, top + mapH);
 
         float camSize = ui.dp(36f);
-        cameraRect.set(right - camSize, mapRect.bottom + ui.dp(6f),
-                right, mapRect.bottom + ui.dp(6f) + camSize);
+        float camTop = mapRect.bottom + ui.dp(6f);
+        cameraRect.set(right - camSize, camTop, right, camTop + camSize);
+        tiltRect.set(cameraRect.left - camSize - ui.dp(6f), camTop,
+                cameraRect.left - ui.dp(6f), camTop + camSize);
 
         float wheelR = Math.min(h * 0.225f, w * 0.105f);
         float wheelCx = left + wheelR + ui.dp(4f);
@@ -347,6 +365,7 @@ final class HudView extends View {
         drawInfoPanel(canvas);
         drawMinimap(canvas);
         drawCameraButton(canvas);
+        drawTiltButton(canvas);
         drawSteeringWheel(canvas);
         drawPedals(canvas);
         drawSpeedometer(canvas, w, bottom);
@@ -486,6 +505,39 @@ final class HudView extends View {
                 6.8f, 0xCCE8EEF6, ui.medium, Paint.Align.CENTER);
     }
 
+    private void drawTiltButton(Canvas canvas) {
+        ui.fill(canvas, tiltRect, 11f, tiltOn ? 0xB3222A12 : 0x8C080D13);
+        ui.paint.setStyle(Paint.Style.STROKE);
+        ui.paint.setStrokeWidth(ui.dp(tiltOn ? 1.4f : 1f));
+        ui.paint.setColor(tiltOn ? 0xCCFFC107 : 0x30FFFFFF);
+        canvas.drawRoundRect(tiltRect, ui.dp(11f), ui.dp(11f), ui.paint);
+        ui.paint.setStyle(Paint.Style.FILL);
+
+        float cx = tiltRect.centerX();
+        float cy = tiltRect.centerY() - ui.dp(1f);
+        canvas.save();
+        canvas.rotate(tiltOn ? -16f : 0f, cx, cy);
+        ui.paint.setStyle(Paint.Style.STROKE);
+        ui.paint.setStrokeWidth(ui.dp(1.4f));
+        ui.paint.setColor(tiltOn ? 0xFFFFD54F : 0xFFF5F7FA);
+        RectF phone = new RectF(cx - ui.dp(5f), cy - ui.dp(8.5f),
+                cx + ui.dp(5f), cy + ui.dp(8.5f));
+        canvas.drawRoundRect(phone, ui.dp(2f), ui.dp(2f), ui.paint);
+        ui.paint.setStyle(Paint.Style.FILL);
+        canvas.drawCircle(cx, cy + ui.dp(6f), ui.dp(0.9f), ui.paint);
+        canvas.restore();
+
+        if (tiltOn) {
+            ui.paint.setStyle(Paint.Style.FILL);
+            ui.paint.setColor(0xFFFFC107);
+            canvas.drawCircle(tiltRect.right - ui.dp(7f), tiltRect.top + ui.dp(7f),
+                    ui.dp(2.2f), ui.paint);
+        }
+        ui.text(canvas, tiltOn ? "TILT ON" : "TILT OFF", tiltRect.centerX(),
+                tiltRect.bottom + ui.dp(9f), 6.4f,
+                tiltOn ? 0xFFFFD54F : 0x99E8EEF6, ui.medium, Paint.Align.CENTER);
+    }
+
     private void drawSteeringWheel(Canvas canvas) {
         float cx = wheelRect.centerX();
         float cy = wheelRect.centerY();
@@ -532,7 +584,7 @@ final class HudView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0x99FFC107);
         canvas.drawCircle(cx, cy - r * 0.98f, ui.dp(2.4f), paint);
-        ui.spaced(canvas, "STEER", cx, cy + r * 0.55f, 7.2f, 0.2f,
+        ui.spaced(canvas, "DRAG TO STEER", cx, cy + r * 0.55f, 6.6f, 0.12f,
                 0x99E8EEF6, ui.medium, Paint.Align.CENTER);
     }
 
@@ -725,6 +777,11 @@ final class HudView extends View {
             ui.spaced(canvas, "GET READY", getWidth() / 2f,
                     getHeight() * 0.47f + ui.dp(34f), 9f, 0.28f,
                     0xB3E8EEF6, ui.medium, Paint.Align.CENTER);
+            ui.spaced(canvas, tiltOn ? "TILT PHONE LEFT / RIGHT TO STEER"
+                            : "DRAG THE WHEEL TO STEER",
+                    getWidth() / 2f, getHeight() * 0.47f + ui.dp(52f),
+                    7.2f, 0.18f, tiltOn ? 0xCCFFD54F : 0x99E8EEF6,
+                    ui.medium, Paint.Align.CENTER);
         } else if (session.getGoFlash() > 0f) {
             float t = Math.min(1f, session.getGoFlash() / 1.2f);
             ui.text(canvas, "GO!", getWidth() / 2f, getHeight() * 0.47f,
@@ -981,6 +1038,8 @@ final class HudView extends View {
                 role = ROLE_TAP_PAUSE;
             } else if (cameraRect.contains(x, y)) {
                 role = ROLE_TAP_CAMERA;
+            } else if (tiltRect.contains(x, y)) {
+                role = ROLE_TAP_TILT;
             } else if (hornRect.contains(x, y)) {
                 role = ROLE_TAP_HORN;
             } else if (gasRect.contains(x, y)) {
@@ -1055,6 +1114,17 @@ final class HudView extends View {
                 click();
                 listener.onCameraRequested();
                 showToast("CAMERA: " + cameraName());
+                return true;
+            }
+            if (role == ROLE_TAP_TILT) {
+                click();
+                tiltOn = !tiltOn;
+                showToast(tiltOn ? "TILT STEERING ON - HOLD PHONE LEVEL"
+                        : "TILT STEERING OFF");
+                if (listener != null) {
+                    listener.onTiltToggled(tiltOn);
+                }
+                invalidate();
                 return true;
             }
             if (role == ROLE_TAP_HORN) {

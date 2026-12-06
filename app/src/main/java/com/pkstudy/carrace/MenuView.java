@@ -566,7 +566,8 @@ final class MenuView extends View {
                 0xFFF5F7FA, ui.display, Paint.Align.LEFT);
 
         drawSettingRow(canvas, soundRow, "SOUND", "Synthesised engine & effects", soundOn);
-        drawSettingRow(canvas, tiltRow, "TILT STEERING", "Tilt the device to steer", tiltOn);
+        drawSettingRow(canvas, tiltRow, "TILT STEERING",
+                "Tilt phone left / right to steer", tiltOn);
 
         ui.panel(canvas, cameraRow, 10f, 0x66101822, 0x22FFFFFF, 1f);
         ui.text(canvas, "CAMERA", cameraRow.left + ui.dp(13f),

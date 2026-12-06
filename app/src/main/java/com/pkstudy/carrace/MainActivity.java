@@ -185,6 +185,7 @@ public class MainActivity extends Activity
         menuView.setVisibility(View.GONE);
         hudView.setVisibility(View.VISIBLE);
         hudView.setSession(game);
+        hudView.setTiltEnabled(prefs.tilt());
 
         sound.setEnabled(prefs.sound());
         sound.startEngine();
@@ -307,6 +308,30 @@ public class MainActivity extends Activity
     }
 
     @Override
+    public void onTiltToggled(boolean enabled) {
+        if (enabled && accelerometer == null) {
+            prefs.setTilt(false);
+            if (hudView != null) {
+                hudView.setTiltEnabled(false);
+                hudView.showHint("TILT SENSOR NOT AVAILABLE");
+            }
+            return;
+        }
+        prefs.setTilt(enabled);
+        if (hudView != null) {
+            hudView.setTiltEnabled(enabled);
+            hudView.showHint(enabled ? "HOLD PHONE LEVEL - CALIBRATING"
+                    : "TILT STEERING OFF");
+        }
+        if (enabled) {
+            tiltFiltered = 0f;
+            tiltCalibrationSamples = 24;
+            lastDisplayRotation = -1;
+        }
+        updateSensorRegistration();
+    }
+
+    @Override
     public void onHorn() {
         sound.playHorn();
     }
@@ -401,18 +426,21 @@ public class MainActivity extends Activity
             tiltCalibrationSamples = Math.max(tiltCalibrationSamples, 18);
         }
 
+        // Map the accelerometer to the screen's horizontal axis. In landscape
+        // the sensor Y axis points along the screen, but with the opposite
+        // sign at ROTATION_90; getting this wrong makes steering feel inverted.
         float axis;
         if (rotation == Surface.ROTATION_90) {
-            axis = event.values[1];
-        } else if (rotation == Surface.ROTATION_270) {
             axis = -event.values[1];
+        } else if (rotation == Surface.ROTATION_270) {
+            axis = event.values[1];
         } else if (rotation == Surface.ROTATION_180) {
             axis = -event.values[0];
         } else {
             axis = event.values[0];
         }
 
-        tiltFiltered += (axis - tiltFiltered) * 0.28f;
+        tiltFiltered += (axis - tiltFiltered) * 0.34f;
         if (game.state == GameSession.STATE_COUNTDOWN) {
             // Calibrate whatever angle the player naturally holds on the grid.
             tiltZero = tiltFiltered;
@@ -427,12 +455,12 @@ public class MainActivity extends Activity
             return;
         }
         float delta = tiltFiltered - tiltZero;
-        float dead = 0.55f;
+        float dead = 0.35f;
         float value = 0f;
         if (Math.abs(delta) > dead) {
-            value = (delta - Math.signum(delta) * dead) / 5.0f;
+            value = (delta - Math.signum(delta) * dead) / 4.2f;
         }
-        game.setTilt(Math.max(-1f, Math.min(1f, value)) * 0.9f);
+        game.setTilt(Math.max(-1f, Math.min(1f, value)));
     }
 
     @Override

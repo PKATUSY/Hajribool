@@ -48,7 +48,7 @@ final class GamePrefs {
     }
 
     boolean tilt() {
-        return prefs.getBoolean("tilt", false);
+        return prefs.getBoolean("tilt", true);
     }
 
     void setTilt(boolean value) {
