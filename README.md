@@ -21,9 +21,9 @@ No ads, no analytics and no internet permission: everything runs offline.
   - Quick Race: 3 laps against three AI rivals, live position and lap timing.
   - Time Trial: 3 laps alone against the clock.
   - Free Drive: open-ended driving around the island.
-- **Arcade driving model** — throttle, brake/reverse, speed-sensitive
-  steering, grip, engine braking, barrier and AI collisions, dust, sparks,
-  tyre smoke, nitro flames and camera shake.
+- **Arcade driving model** — throttle, brake/reverse, progressive
+  speed-sensitive steering, grip, engine braking, barrier scraping and AI
+  collisions, dust, sparks, tyre smoke, nitro flames and camera shake.
 - **Nitro and horn** — hold nitro for a 22% top-speed boost with a blue flame;
   the horn button plays a synthesized horn and the engine note changes.
 - **Three cameras** — stable chase, hood and cinematic drone, switchable from
@@ -124,7 +124,7 @@ verification. On-device installation and gameplay testing are still pending.
 
 - App name: **Car Race**
 - Package: `com.pkstudy.carrace`
-- Version: 2.4.1 (versionCode 7)
+- Version: 2.5 (versionCode 8)
 - minSdk 24, targetSdk 34
 - Android landscape, full-screen, OpenGL ES 2.0 required
 - No network, storage or location permissions

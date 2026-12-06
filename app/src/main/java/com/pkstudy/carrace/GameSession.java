@@ -66,6 +66,7 @@ final class GameSession {
         float finishTime;
         int finishPosition;
         float bumpCooldown;
+        boolean wallContact;
 
         // AI only
         float aiSkill;
@@ -329,6 +330,7 @@ final class GameSession {
         player.prevProgress = player.progress;
         player.progressIndex = track.nearestIndex(player.x, player.z, -1);
         player.bumpCooldown = 0.5f;
+        player.wallContact = false;
         input.reset();
         cameraShake = 0.6f;
     }
@@ -424,10 +426,14 @@ final class GameSession {
         }
 
         float speedFactor = Math.min(1f, Math.abs(p.speed) / p.spec.maxSpeed);
-        float maxSteer = (0.56f + (0.14f - 0.56f) * speedFactor) * p.spec.grip;
+        // Gentler steering: less lock at speed and a slower turn-in, so the
+        // car sweeps left/right instead of darting across the road.
+        float maxSteer = (0.46f + (0.085f - 0.46f) * speedFactor) * p.spec.grip;
         p.steerAngle += (steerInput * maxSteer - p.steerAngle)
-                * Math.min(1f, dt * 10f);
+                * Math.min(1f, dt * 6.5f);
         float yawRate = (p.speed / p.spec.wheelBase) * (float) Math.tan(p.steerAngle);
+        float maxYaw = 1.25f;
+        yawRate = clamp(yawRate, -maxYaw, maxYaw);
         p.heading += yawRate * dt;
 
         p.x += (float) Math.sin(p.heading) * p.speed * dt;
@@ -443,21 +449,60 @@ final class GameSession {
         p.bumpCooldown = Math.max(0f, p.bumpCooldown - dt);
 
         if (Math.abs(lateral) > Track.DRIVE_LIMIT) {
-            float clamped = lateral > 0 ? Track.DRIVE_LIMIT : -Track.DRIVE_LIMIT;
+            float side = lateral > 0 ? 1f : -1f;
+            float clamped = side * Track.DRIVE_LIMIT;
             track.sampleAt(p.progress, tmp);
             p.x = tmp[0] + tmp[4] * clamped;
             p.z = tmp[1] + tmp[5] * clamped;
-            p.speed *= 0.58f;
-            if (p.bumpCooldown <= 0f) {
+
+            // Instead of stopping dead against the rail, cancel the sideways
+            // push and let the car scrape forward along the barrier. The nose
+            // eases parallel to the rail so it keeps making progress.
+            float fwdX = (float) Math.sin(p.heading);
+            float fwdZ = -(float) Math.cos(p.heading);
+            float intoWall = (fwdX * tmp[4] + fwdZ * tmp[5]) * side;
+            if (p.speed > 2f && intoWall > 0.03f) {
+                float railX = tmp[2];
+                float railZ = tmp[3];
+                if (fwdX * railX + fwdZ * railZ < 0f) {
+                    railX = -railX;
+                    railZ = -railZ;
+                }
+                float targetHeading = (float) Math.atan2(railX, -railZ);
+                float diff = targetHeading - p.heading;
+                while (diff > Math.PI) {
+                    diff -= Math.PI * 2f;
+                }
+                while (diff < -Math.PI) {
+                    diff += Math.PI * 2f;
+                }
+                p.heading += diff * Math.min(1f, dt * 3.2f);
+            }
+
+            if (!p.wallContact) {
+                // One solid hit costs speed and shakes the camera; staying in
+                // contact only adds light scraping friction so the car never
+                // freezes against the railing.
+                p.wallContact = true;
+                p.speed *= 0.86f;
                 p.bumpCooldown = 0.35f;
                 crashCounter++;
                 cameraShake = 1f;
-                spawnBarrierSparks(p.x, p.z, lateral > 0 ? -1f : 1f);
+                spawnBarrierSparks(p.x, p.z, -side);
+            } else {
+                p.speed *= 1f - 0.30f * dt;
             }
-        } else if (Math.abs(lateral) > 7.15f && Math.abs(p.speed) > 7f) {
-            p.speed *= 1f - 0.9f * dt;
-            if (random.nextFloat() < dt * 22f) {
-                spawnDust(p, 0xBCA98C);
+        } else {
+            // Keep the contact flag until the car is clearly away from the
+            // rail, otherwise tiny curve wobbles would count as fresh hits.
+            if (Math.abs(lateral) < Track.DRIVE_LIMIT - 0.6f) {
+                p.wallContact = false;
+            }
+            if (Math.abs(lateral) > 7.15f && Math.abs(p.speed) > 7f) {
+                p.speed *= 1f - 0.9f * dt;
+                if (random.nextFloat() < dt * 22f) {
+                    spawnDust(p, 0xBCA98C);
+                }
             }
         }
 

@@ -760,7 +760,7 @@ final class HudView extends View {
         float cy = bottom - ui.dp(8f);
         float r = Math.min(ui.dp(58f), w * 0.085f);
         float speed = (float) session.getSpeedKmh();
-        float fraction = Math.min(1f, speed / 260f);
+        float fraction = Math.min(1f, speed / 180f);
 
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(ui.dp(5f));
@@ -1152,7 +1152,7 @@ final class HudView extends View {
                 }
                 delta = Math.max(-0.32f, Math.min(0.32f, delta));
                 steerLastAngle = angle;
-                float steering = session.input.steer + delta / 1.6f;
+                float steering = session.input.steer + delta / 2.4f;
                 steering = Math.max(-1f, Math.min(1f, steering));
                 session.input.steer = steering;
             }

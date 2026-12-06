@@ -591,7 +591,7 @@ final class MenuView extends View {
         RectF clear = clearRecordsButton;
         ui.dangerButton(canvas, clear, "CLEAR");
 
-        ui.text(canvas, "CAR RACE v2.4.1  •  Tilt phone or drag the wheel.",
+        ui.text(canvas, "CAR RACE v2.5  •  Tilt phone or drag the wheel.",
                 x, resetRow.bottom + ui.dp(22f), 7.2f,
                 0xFF9AA8B8, ui.regular, Paint.Align.LEFT);
         ui.text(canvas, "Records are saved automatically.",

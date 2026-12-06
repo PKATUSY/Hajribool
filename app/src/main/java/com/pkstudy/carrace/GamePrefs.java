@@ -21,6 +21,16 @@ final class GamePrefs {
                     .putBoolean("tiltSignV2", true)
                     .apply();
         }
+        // v2.5 lowers top speed and changes the handling model. Old best-lap
+        // records were set with the faster physics, so clear them once.
+        if (!prefs.getBoolean("physicsV25", false)) {
+            prefs.edit()
+                    .remove("bestLap0")
+                    .remove("bestLap1")
+                    .remove("bestLap2")
+                    .putBoolean("physicsV25", true)
+                    .apply();
+        }
     }
 
     int vehicle() {

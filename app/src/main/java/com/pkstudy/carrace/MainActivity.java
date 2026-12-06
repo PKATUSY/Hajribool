@@ -512,8 +512,8 @@ public class MainActivity extends Activity
 
         // Both side-to-side roll and up/down pitch steer the car. Separate dead
         // zones ignore natural hand movement but let deliberate tilts respond.
-        float roll = deadZone(tiltFilteredX - tiltZeroX, 0.35f) / 4.4f;
-        float pitch = deadZone(tiltFilteredY - tiltZeroY, 1.20f) / 4.4f;
+        float roll = deadZone(tiltFilteredX - tiltZeroX, 0.50f) / 6.0f;
+        float pitch = deadZone(tiltFilteredY - tiltZeroY, 1.20f) / 6.0f;
         float value = Math.max(-1f, Math.min(1f, roll + pitch));
         // Match the direction the player expects: tilting toward a side turns
         // the car that way. The FLIP setting applies an extra reversal.

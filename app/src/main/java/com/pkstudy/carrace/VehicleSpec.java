@@ -53,22 +53,22 @@ final class VehicleSpec {
             new VehicleSpec(
                     "FALCON GT", "SUPERCAR", "Balanced all-rounder",
                     TYPE_CAR, 0xD01818, 0x8E0F0F, 0xF4F4F4, 0xB8BEC4,
-                    61.0f, 12.6f, 26.0f, 1.00f,
+                    39.0f, 9.8f, 26.0f, 1.00f,
                     1.05f, 2.25f, 2.75f, 0),
             new VehicleSpec(
                     "VORTEX X", "HYPERCAR", "Top speed monster",
                     TYPE_CAR, 0x1565C0, 0x0B3C7A, 0x00E5FF, 0xDDE3E8,
-                    64.5f, 11.6f, 25.0f, 1.08f,
+                    41.0f, 9.2f, 25.0f, 1.08f,
                     1.06f, 2.32f, 2.82f, 1),
             new VehicleSpec(
                     "BLAZE RS", "MUSCLE", "Explosive acceleration",
                     TYPE_CAR, 0xF9A825, 0x8A5A00, 0x171A20, 0x61686E,
-                    58.0f, 14.8f, 27.0f, 0.94f,
+                    36.0f, 11.6f, 27.0f, 0.94f,
                     1.08f, 2.28f, 2.85f, 2),
             new VehicleSpec(
                     "RAPTOR 900", "SUPERBIKE", "Flicks through corners",
                     TYPE_BIKE, 0x2E7D32, 0x00E676, 0xF4F4F4, 0x2B2F33,
-                    61.5f, 15.6f, 28.0f, 1.22f,
+                    39.0f, 12.2f, 28.0f, 1.22f,
                     0.50f, 1.20f, 1.50f, 3)
     };
 
