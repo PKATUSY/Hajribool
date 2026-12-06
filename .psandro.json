@@ -1,15 +1,15 @@
 {
-  "appName": "Bike race",
+  "appName": "Car Race",
   "githubBranch": "main",
   "githubOwner": "PKATUSY",
   "githubRepo": "Hajribool",
   "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
-  "language": "kotlin",
-  "lastApkPath": "",
-  "lastWorkflowRunId": 47138129040,
+  "language": "java",
+  "lastApkPath": "/sdcard/PK STUDY/Car Race/CarRace.apk",
+  "lastWorkflowRunId": 0,
   "minSdk": 24,
-  "packageName": "com.pkstudy.bikerace",
+  "packageName": "com.pkstuy.carrace",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796311372432
+  "updatedAt": 1796529790501
 }
