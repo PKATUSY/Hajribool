@@ -5,11 +5,11 @@
   "githubRepo": "Hajribool",
   "iconRelPath": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
   "language": "java",
-  "lastApkPath": "/sdcard/PK STUDY/Car Race/CarRace.apk",
-  "lastWorkflowRunId": 47611388193,
+  "lastApkPath": "/data/user/0/com.pkstudy.psandrostudio/files/apks/Hajribool/app-debug.apk",
+  "lastWorkflowRunId": 47619902538,
   "minSdk": 24,
   "packageName": "com.pkstudy.carrace",
   "targetSdk": 34,
   "template": "empty_views",
-  "updatedAt": 1796539668855
+  "updatedAt": 1796539906682
 }
